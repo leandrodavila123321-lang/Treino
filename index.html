@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu treino</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9edf0;--card:#fff;--ink:#14263a;--soft:#566678;--plate:#f2b705;--ok:#1f7a4d;--no:#b3362c}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a26;--card:#192838;--ink:#eef2f5;--soft:#a5b4c3;--ok:#4cc38a;--no:#f0786d}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:520px;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;margin:0;line-height:1.15}
+h1{font-size:2.2rem}h2{font-size:1.5rem;margin:20px 0 8px}h3{font-size:1.3rem}
+button,select,input,.file{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--soft);border-radius:8px;padding:10px 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.on,.main{background:var(--plate);border-color:var(--plate);color:#14263a;font-weight:600}
+article{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
+.anim{position:relative;aspect-ratio:3/2;margin:8px 0;background:#fff;border-radius:8px;overflow:hidden}
+.anim img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.anim img+img{opacity:0}.alt .anim img+img{opacity:1}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal button{padding:8px 0}.cal .v{background:var(--ok);color:var(--bg)}.cal .f{background:var(--no);color:var(--bg)}.cal .h{border:3px solid var(--plate)}
+p{margin:6px 0}small{color:var(--soft)}input[type=number]{width:100px}
+</style>
+</head>
+<body>
+<h1>Meu treino</h1>
+<div class="row" id="tabs"></div>
+<main id="app"></main>
+<script>
+// id: [nome, séries x reps, dica]
+const X={
+Machine_Bench_Press:["Supino na máquina","3x8-12","Costas apoiadas no banco, sem arquear a lombar."],
+Dumbbell_Bench_Press:["Supino com halteres","3x8-12","Pés no chão. Peça ajuda para pegar e soltar os pesos."],
+Leverage_Incline_Chest_Press:["Supino inclinado na máquina","3x10-12","Ombros para trás, empurre sem travar os cotovelos."],
+Butterfly:["Voador (peck deck)","3x10-15","Feche os braços devagar e controle a volta."],
+Cable_Crossover:["Crossover no cabo","3x12-15","Abdômen firme, sem balançar o tronco."],
+Machine_Shoulder_Military_Press:["Desenvolvimento na máquina","3x10-12","Lombar colada no encosto. Carga moderada."],
+Seated_Side_Lateral_Raise:["Elevação lateral sentado","3x12-15","Halteres leves, suba até a altura dos ombros."],
+Cable_Seated_Lateral_Raise:["Elevação lateral no cabo sentado","3x12-15","Movimento lento, coluna parada."],
+Triceps_Pushdown:["Tríceps na polia","3x10-15","Cotovelos junto ao corpo."],
+"Triceps_Pushdown_-_Rope_Attachment":["Tríceps corda","3x10-15","Abra a corda no final, sem inclinar o tronco."],
+Dip_Machine:["Mergulho na máquina","3x10-12","Sentado, desça até onde for confortável."],
+"Wide-Grip_Lat_Pulldown":["Puxada aberta","3x8-12","Puxe até o alto do peito, sem jogar o corpo."],
+"Close-Grip_Front_Lat_Pulldown":["Puxada fechada","3x10-12","Peito aberto, cotovelos para baixo."],
+Seated_Cable_Rows:["Remada baixa sentado","3x10-12","Tronco parado. Não se curve para a frente na volta."],
+Leverage_Iso_Row:["Remada na máquina","3x8-12","Peito no apoio, se houver."],
+Reverse_Machine_Flyes:["Voador invertido","3x12-15","Peito apoiado, carga leve."],
+Face_Pull:["Puxada para o rosto","3x12-15","Cotovelos altos, sem arquear as costas."],
+Machine_Bicep_Curl:["Rosca na máquina","3x10-12","Cotovelos apoiados, descida lenta."],
+Seated_Dumbbell_Curl:["Rosca sentado com halteres","3x10-12","Costas no encosto."],
+Machine_Preacher_Curls:["Rosca Scott na máquina","3x10-12","Não estique o cotovelo com tranco."],
+Hammer_Curls:["Rosca martelo","3x10-12","Sem balançar o corpo. Pode fazer sentado."],
+"Cable_Hammer_Curls_-_Rope_Attachment":["Martelo na corda","3x12","Cotovelos fixos."],
+Leg_Press:["Leg press","3x10-12","Amplitude parcial: pare antes de o joelho direito incomodar ou o quadril sair do banco."],
+Leg_Extensions:["Cadeira extensora","2x12-15","Carga leve, só na amplitude sem dor. Confirme com a fisio."],
+Seated_Leg_Curl:["Cadeira flexora","3x10-12","Não force a flexão final do joelho direito."],
+Lying_Leg_Curls:["Mesa flexora","3x10-12","Quadril no banco. Se a lombar arquear, reduza a carga."],
+Barbell_Hip_Thrust:["Elevação pélvica com carga","3x8-12","Suba até alinhar o tronco, sem hiperestender a lombar."],
+Butt_Lift_Bridge:["Ponte de glúteos","3x12-15","Aperte os glúteos e segure 2 segundos."],
+Thigh_Adductor:["Cadeira adutora","3x12-15","Costas no encosto."],
+Thigh_Abductor:["Cadeira abdutora","3x12-15","Abra devagar e controle a volta."],
+Seated_Calf_Raise:["Panturrilha sentado","3x12-20","Pausa no alto."],
+Calf_Press_On_The_Leg_Press_Machine:["Panturrilha no leg press","3x12-20","Joelhos levemente flexionados, lombar apoiada."],
+Plank:["Prancha","3x20-40 s","Corpo reto. Pare se a lombar afundar."],
+Side_Bridge:["Prancha lateral","3x15-30 s cada lado","Pode apoiar os joelhos no começo."],
+Dead_Bug:["Inseto morto (dead bug)","3x8 cada lado","Lombar estável no chão, movimento lento."],
+Pallof_Press:["Pallof press","3x10 cada lado","Resista à rotação, sem girar o tronco."]
+};
+// cada vaga lista a opção principal e os substitutos
+const L=s=>s.split(" ");
+const peito=L("Machine_Bench_Press Dumbbell_Bench_Press Leverage_Incline_Chest_Press"),peito2=L("Butterfly Cable_Crossover Leverage_Incline_Chest_Press"),
+ombro=L("Machine_Shoulder_Military_Press Seated_Side_Lateral_Raise"),lateral=L("Seated_Side_Lateral_Raise Cable_Seated_Lateral_Raise"),
+tri=L("Triceps_Pushdown Dip_Machine"),tri2=L("Triceps_Pushdown_-_Rope_Attachment Dip_Machine Triceps_Pushdown"),
+puxa=L("Wide-Grip_Lat_Pulldown Close-Grip_Front_Lat_Pulldown"),rema=L("Seated_Cable_Rows Leverage_Iso_Row Close-Grip_Front_Lat_Pulldown"),
+posterior=L("Reverse_Machine_Flyes Face_Pull"),bi=L("Machine_Bicep_Curl Seated_Dumbbell_Curl Machine_Preacher_Curls"),bi2=L("Hammer_Curls Cable_Hammer_Curls_-_Rope_Attachment Machine_Preacher_Curls"),
+legp=L("Leg_Press Leg_Extensions"),flex=L("Seated_Leg_Curl Lying_Leg_Curls"),glut=L("Butt_Lift_Bridge Barbell_Hip_Thrust"),
+adu=L("Thigh_Adductor"),abd=L("Thigh_Abductor"),pant=L("Seated_Calf_Raise Calf_Press_On_The_Leg_Press_Machine"),
+c1=L("Plank Dead_Bug"),c2=L("Dead_Bug Pallof_Press"),c3=L("Side_Bridge Pallof_Press");
+const T=[
+["A: peito e tríceps",[peito,peito2,ombro,tri,tri2,c1]],
+["B: costas e bíceps",[puxa,rema,posterior,bi,bi2,c2,glut]],
+["C: pernas e lombar",[legp,flex,glut,abd,pant,c3]],
+["D: ombros, braços e abdômen",[ombro,lateral,bi,tri2,c1,c2,c3]],
+["E: braços e peito",[peito2,bi2,tri,bi,tri2,c3]],
+["F: pernas leve e core",[flex,adu,abd,pant,c1,c2]]];
+
+const K="meutreino1";
+let S={dias:{},fora:[],carga:{},freq:4,treino:null},aba="Treino";
+try{Object.assign(S,JSON.parse(localStorage.getItem(K))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert("Não consegui salvar neste navegador.")}};
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const $=id=>document.getElementById(id);
+const feitos=()=>Object.values(S.dias).filter(v=>v=="v").length;
+const URLI="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/";
+let mes=new Date();mes.setDate(1);
+
+function draw(){
+$("tabs").innerHTML=["Treino","Calendário","Ajustes"].map(n=>`<button class="${n==aba?"on":""}" onclick="aba='${n}';draw()">${n}</button>`).join("");
+let h="";
+if(aba=="Treino"){
+ const i=(S.treino??feitos())%S.freq,usados=[],adapt=feitos()<8;
+ h+=`<div class="row">${T.slice(0,S.freq).map((t,n)=>`<button class="${n==i?"on":""}" onclick="S.treino=${n};save();draw()">${t[0][0]}</button>`).join("")}</div><h2>Treino ${T[i][0]}</h2>
+ <p>Comece com 8 minutos de bicicleta. ${adapt?"Fase de adaptação (8 primeiros treinos): faça só 2 séries, com carga leve.":"Descanse de 60 a 90 s entre as séries."}</p>`;
+ for(const vaga of T[i][1]){
+  const id=vaga.find(e=>!S.fora.includes(e)&&!usados.includes(e));
+  if(!id)continue;usados.push(id);
+  const [nome,serie,dica]=X[id];
+  h+=`<article><h3>${nome}</h3><small>${adapt?serie.replace(/^3x/,"2x"):serie}</small>
+  <div class="anim"><img src="${URLI+id}/0.jpg" alt="Início: ${nome}" loading="lazy"><img src="${URLI+id}/1.jpg" alt="Fim: ${nome}" loading="lazy"></div>
+  <p>${dica}</p><div class="row"><input type="number" inputmode="decimal" min="0" placeholder="Carga kg" aria-label="Carga em kg" value="${S.carga[id]??""}" onchange="S.carga['${id}']=this.value;save()">
+  <button onclick="fora('${id}')">Não consigo fazer</button></div></article>`;
+ }
+ h+=`<p>Termine com 10 minutos de bicicleta leve, se der tempo.</p><div class="row"><button class="main" onclick="concluir()">Concluir treino de hoje</button></div>`;
+}else if(aba=="Calendário"){
+ const a=mes.getFullYear(),m=mes.getMonth(),pre=iso(mes).slice(0,7),v=Object.entries(S.dias).filter(([d,s])=>d.startsWith(pre));
+ h+=`<div class="row"><button onclick="mes.setMonth(${m-1});draw()">Anterior</button><button onclick="mes.setMonth(${m+1});draw()">Próximo</button></div>
+ <h2>${mes.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</h2><p>${v.filter(x=>x[1]=="v").length} treinos feitos, ${v.filter(x=>x[1]=="f").length} faltas. Toque no dia: fui, faltei, limpar.</p><div class="cal">${[..."DSTQQSS"].map(d=>`<b>${d}</b>`).join("")}${"<i></i>".repeat(mes.getDay())}`;
+ for(let d=1;d<=new Date(a,m+1,0).getDate();d++){const k=iso(new Date(a,m,d));h+=`<button class="${S.dias[k]||""} ${k==iso(new Date)?"h":""}" onclick="marca('${k}')">${d}</button>`}
+ h+="</div>";
+}else{
+ h+=`<h2>Treinos por semana</h2><select onchange="S.freq=+this.value;S.treino=null;save();draw()">${[4,5,6].map(n=>`<option ${n==S.freq?"selected":""}>${n}</option>`).join("")}</select>
+ <h2>Exercícios retirados</h2>${S.fora.length?S.fora.map(id=>`<div class="row"><button onclick="S.fora=S.fora.filter(e=>e!='${id}');save();draw()">Restaurar ${X[id]?.[0]||id}</button></div>`).join(""):"<p>Nenhum. Os que você marcar aparecem aqui.</p>"}
+ <h2>Backup</h2><p>Salve uma cópia de vez em quando.</p><div class="row"><button onclick="baixar()">Baixar backup</button><label class="file">Restaurar backup<input type="file" accept=".json" hidden onchange="subir(this.files[0])"></label></div>`;
+}
+$("app").innerHTML=h;
+}
+function fora(id){if(confirm("Retirar "+X[id][0]+" dos próximos treinos?")){S.fora.push(id);save();draw()}}
+function concluir(){S.dias[iso(new Date)]="v";S.treino=null;save();aba="Calendário";mes=new Date();mes.setDate(1);draw();scrollTo(0,0)}
+function marca(k){const n={v:"f",f:undefined}[S.dias[k]];if(!S.dias[k])S.dias[k]="v";else if(n)S.dias[k]=n;else delete S.dias[k];S.treino=null;save();draw()}
+function baixar(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="backup-treino.json";a.click()}
+async function subir(f){try{const d=JSON.parse(await f.text());if(!d.dias||!Array.isArray(d.fora))throw 0;Object.assign(S,d);save();draw();alert("Backup restaurado.")}catch(e){alert("Este arquivo não é um backup válido.")}}
+setInterval(()=>document.body.classList.toggle("alt"),1100);
+draw();
+</script>
+</body>
+</html>
